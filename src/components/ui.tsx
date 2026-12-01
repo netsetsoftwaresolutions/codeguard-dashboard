@@ -452,8 +452,40 @@ export function Tabs({ items, active, onChange, label }: { items: TabItem[]; act
 /* ---------------------------------------------------------------- Tables */
 
 export function Table({ children, caption, className }: { children: ReactNode; caption?: string; className?: string }) {
+  const drag = useRef({ x: 0, left: 0, active: false, moved: false });
+  const [dragging, setDragging] = useState(false);
   return (
-    <div className={cx('overflow-x-auto', className)}>
+    <div
+      className={cx('overflow-x-auto', dragging ? 'cursor-grabbing select-none' : 'cursor-grab', className)}
+      onPointerDown={(e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft, active: true, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d.active) return;
+        if (!d.moved && Math.abs(e.clientX - d.x) < 5) return;
+        d.moved = true;
+        setDragging(true);
+        e.currentTarget.scrollLeft = d.left - (e.clientX - d.x);
+      }}
+      onPointerUp={() => {
+        drag.current.active = false;
+        setDragging(false);
+      }}
+      onPointerLeave={() => {
+        drag.current.active = false;
+        setDragging(false);
+      }}
+      // a drag must not count as a click on links or checkboxes
+      onClickCapture={(e) => {
+        if (drag.current.moved) {
+          e.preventDefault();
+          e.stopPropagation();
+          drag.current.moved = false;
+        }
+      }}
+    >
       <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-ink-600">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
