@@ -11,7 +11,7 @@ import { useAuth } from '@/components/auth';
 import { BranchTable } from '@/components/branch-table';
 import { FindingsList } from '@/components/findings-list';
 import { useMeta } from '@/components/meta';
-import { isTerminal, ProviderIcon, ScanTable } from '@/components/scan-bits';
+import { isTerminal, malwareCount, ProviderIcon, ScanTable } from '@/components/scan-bits';
 import {
   Button,
   Card,
@@ -88,7 +88,7 @@ function Overview({ project }: { project: ProjectView }) {
         </Card>
         <Card>
           <CardHeader title="Latest scan" />
-          <CardBody>
+          <CardBody className="pb-4">
             {latest ? (
               <div className="space-y-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
@@ -97,10 +97,12 @@ function Overview({ project }: { project: ProjectView }) {
                 </div>
                 <p className="text-slate-600 dark:text-slate-300">{latest.sourceLabel}</p>
                 {latest.summary && <SeverityCountsRow counts={latest.summary.severityCounts} />}
-                <p className="text-xs text-slate-500 dark:text-slate-400">{formatDateTime(latest.createdAt)}</p>
-                <LinkButton href={`/scans/${latest.id}`} variant="outline" size="sm">
-                  View report
-                </LinkButton>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{formatDateTime(latest.createdAt)}</p>
+                  <LinkButton href={`/scans/${latest.id}`} variant="outline" size="sm">
+                    View report
+                  </LinkButton>
+                </div>
               </div>
             ) : (
               <p className="text-sm text-slate-500 dark:text-slate-400">Not scanned yet.</p>
@@ -122,7 +124,10 @@ function History({ projectId }: { projectId: string }) {
   const { can } = useAuth();
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
+  const [malwareOnly, setMalwareOnly] = useState(false);
   const { data, error, loading, reload } = useApi(`history:${projectId}:${page}`, () => api.projects.history(projectId, page, 20));
+  // shortcut: filters only the loaded page; upgrade to an API filter if history grows past one page.
+  const items = malwareOnly ? (data?.items ?? []).filter((s) => malwareCount(s) > 0) : (data?.items ?? []);
   const router = useRouter();
 
   const compare = () => {
@@ -138,9 +143,15 @@ function History({ projectId }: { projectId: string }) {
         title="Scan history"
         description="Select two completed scans to compare them."
         action={
-          <Button size="sm" variant="outline" disabled={selected.length !== 2} onClick={compare} icon={<GitCompare size={14} aria-hidden="true" />}>
-            Compare selected ({selected.length}/2)
-          </Button>
+          <div className="flex items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" className="h-4 w-4 cursor-pointer rounded accent-brand-600 dark:[color-scheme:dark]" checked={malwareOnly} onChange={(e) => setMalwareOnly(e.target.checked)} />
+              Malware only
+            </label>
+            <Button size="sm" variant="outline" disabled={selected.length !== 2} onClick={compare} icon={<GitCompare size={14} aria-hidden="true" />}>
+              Compare selected ({selected.length}/2)
+            </Button>
+          </div>
         }
       />
       {error ? (
@@ -154,7 +165,7 @@ function History({ projectId }: { projectId: string }) {
       ) : data && data.items.length ? (
         <>
           <ScanTable
-            scans={data.items}
+            scans={items}
             caption="Scan history"
             selectable
             selected={selected}

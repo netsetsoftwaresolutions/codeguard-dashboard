@@ -11,7 +11,7 @@ import { CommitList } from '@/components/commit-list';
 import { FindingDrawer, FindingsList } from '@/components/findings-list';
 import { isTerminal } from '@/components/scan-bits';
 import { PullRequestHeader, ScanDetailsSection, ScanProgressCard, ScanSummarySection, type ReportFilter } from '@/components/scan-report';
-import { EMPTY_FILTERS, type FindingFilters } from '@/lib/findings-filter';
+import { filtersFromParams, type FindingFilters } from '@/lib/findings-filter';
 import {
   Button,
   buttonClass,
@@ -263,7 +263,7 @@ function ScanPageInner() {
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
   const [prCounts, setPrCounts] = useState<{ newCount: number; total: number } | null>(null);
-  const [findingFilters, setFindingFilters] = useState<FindingFilters>(EMPTY_FILTERS);
+  const [findingFilters, setFindingFilters] = useState<FindingFilters>(() => filtersFromParams(params));
 
   const handleFilter = useCallback((f: ReportFilter) => {
     setTab('findings');
