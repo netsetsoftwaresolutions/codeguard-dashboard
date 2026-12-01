@@ -10,7 +10,7 @@ import { CATEGORY_LABELS, formatDateTime, formatDuration, formatNumber, humanize
 import { api } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 import { ScoreGauge } from './charts';
-import { isTerminal } from './scan-bits';
+import { isTerminal, MALWARE_CATEGORIES } from './scan-bits';
 import { Card, CardBody, CardHeader, DescriptionList, ExternalA, Mono, Notice, Pill, Table, tbodyClass, Td, Th } from './ui';
 
 export const RISK_DISCLAIMER = 'The risk score is additive and explainable; it is not a probability that the code is safe.';
@@ -179,8 +179,6 @@ const CATEGORY_ADVICE: Record<FindingCategory, { urgent: boolean; text: string }
 };
 
 export type ReportFilter = { severity?: string; category?: string; search?: string };
-
-const MALWARE_CATEGORIES: FindingCategory[] = ['BACKDOOR', 'MALICIOUS_PACKAGE', 'OBFUSCATION', 'REMOTE_CODE_EXECUTION', 'CREDENTIAL_THEFT', 'DATA_EXFILTRATION'];
 
 function MalwareStatus({ summary, onFilter }: { summary: ScanSummaryView; onFilter?: (f: ReportFilter) => void }) {
   const n = MALWARE_CATEGORIES.reduce((sum, c) => sum + (summary.categoryCounts[c] ?? 0), 0);
@@ -374,14 +372,14 @@ export function ScanSummarySection({
                 <Card
                   key={c}
                   className={cx(
-                    'border-l-4 transition-all',
-                    CATEGORY_ADVICE[c].urgent ? 'border-l-red-500' : 'border-l-amber-500',
+                    'transition-all',
                     isSelected && 'ring-2 ring-brand-500 bg-brand-50/20 dark:bg-brand-950/20',
                   )}
                 >
                   <CardBody>
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                      <h3 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
+                        <span aria-hidden="true" className={cx('h-2 w-2 shrink-0 rounded-full', CATEGORY_ADVICE[c].urgent ? 'bg-red-500' : 'bg-amber-500')} />
                         {CATEGORY_LABELS[c]} <span className="tabular-nums font-normal text-slate-500">({formatNumber(summary?.categoryCounts[c] ?? 0)})</span>
                       </h3>
                       <button
